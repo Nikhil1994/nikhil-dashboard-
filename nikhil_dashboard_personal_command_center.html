@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Nikhil Dashboard — Personal Command Center</title>
+
+  <!-- PWA Manifest & Mobile Web App Meta Tags -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nikhil Hub" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          boxShadow: {
+            'xs': '0 1px 2px 0 rgb(0 0 0 / 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    /* Safe-area padding for notched/gesture Android & iOS standalone apps */
+    header.sticky {
+      padding-top: env(safe-area-inset-top);
+      height: calc(4rem + env(safe-area-inset-top));
+    }
+    main#app-content {
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    }
+    aside#sidebar > div:last-child {
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    }
+    .transition-card {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .transition-card:hover {
+      transform: translateY(-2px);
+    }
+    .carousel-track {
+      display: flex;
+      width: 400%;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .carousel-slide {
+      width: 25%;
+      flex-shrink: 0;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen flex overflow-x-hidden">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+    <!-- Brand -->
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('home')">
+        <div class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs">N</div>
+        <div>
+          <h1 class="text-sm font-extrabold leading-tight tracking-tight">Nikhil OS</h1>
+          <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Personal Command Center</p>
+        </div>
+      </div>
+      <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+      <p class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Workspace</p>
+
+      <button data-nav="home" onclick="navigateTo('home')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>Home (Brief)</span>
+      </button>
+
+      <button data-nav="goals" onclick="navigateTo('goals')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="target" class="w-4 h-4"></i>
+          <span>2027 Goals</span>
+        </span>
+        <span id="nav-goals-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">10</span>
+      </button>
+
+      <button data-nav="tasks" onclick="navigateTo('tasks')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>Task List</span>
+        </span>
+        <span id="nav-tasks-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">0</span>
+      </button>
+
+      <button data-nav="reminders" onclick="navigateTo('reminders')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="cake" class="w-4 h-4"></i>
+          <span>Birthdays & Alerts</span>
+        </span>
+        <span id="nav-reminders-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">0</span>
+      </button>
+
+      <div class="pt-4">
+        <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">5 Life Themes</p>
+        <div id="sidebar-themes-list" class="space-y-0.5"></div>
+      </div>
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2 shrink-0">
+      <button onclick="openResetConfirm()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition-colors">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span>Reset Demo Data</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN CONTENT WRAPPER ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+        <div class="min-w-0">
+          <h2 id="header-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">Home — Daily Command Center</h2>
+          <p id="header-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Sync Status Indicator -->
+        <div id="sync-indicator" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-900/60 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>Saved locally</span>
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button onclick="toggleDarkMode()" title="Toggle theme" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+
+        <!-- Global Quick Add Dropdown -->
+        <div class="relative" id="quick-add-wrapper">
+          <button onclick="toggleQuickAdd()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity shadow-xs">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Quick Add</span>
+          </button>
+          <div id="quick-add-menu" class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-50">
+            <button onclick="closeQuickAdd(); openTaskModal();" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <i data-lucide="check-square" class="w-4 h-4 text-amber-500"></i> New Task
+            </button>
+            <button onclick="closeQuickAdd(); openReminderModal();" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <i data-lucide="cake" class="w-4 h-4 text-pink-500"></i> New Reminder / Birthday
+            </button>
+            <button onclick="closeQuickAdd(); openGoalModal();" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <i data-lucide="target" class="w-4 h-4 text-indigo-500"></i> New 2027 Goal
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dynamic App Content Area -->
+    <main id="app-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto"></main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Add / Edit Goal Modal -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="goal-modal-title" class="text-base font-extrabold">Add New 2027 Goal</h3>
+        <button onclick="closeModal('goal-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="goal-form" onsubmit="handleGoalSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="gf-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Goal Title *</label>
+          <input type="text" id="gf-title" required placeholder="e.g., Run a Half Marathon" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Life Theme</label>
+            <select id="gf-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none">
+              <option value="Career & Learning">Career & Learning</option>
+              <option value="Health & Fitness">Health & Fitness</option>
+              <option value="Lifestyle Habits">Lifestyle Habits</option>
+              <option value="Skills & Experiences">Skills & Experiences</option>
+              <option value="Wealth & Investing">Wealth & Investing</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Target Timeline</label>
+            <input type="text" id="gf-timeline" placeholder="e.g., Dec 2027, Ongoing" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">RAG Status</label>
+            <select id="gf-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none">
+              <option value="green">Green — On Track</option>
+              <option value="yellow">Yellow — Needs Action</option>
+              <option value="red">Red — At Risk</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Goal Type</label>
+            <select id="gf-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none">
+              <option value="Input-Driven">Input-Driven</option>
+              <option value="Milestone">Milestone</option>
+              <option value="Input-Driven + Milestones">Input-Driven + Milestones</option>
+              <option value="Input-Driven Cap">Input-Driven Cap</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Description</label>
+          <textarea id="gf-desc" rows="2" placeholder="What does success look like?" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1.5">Yellow Action Plan ("If I do X...")</label>
+          <input type="text" id="gf-yellow" placeholder="If I do X daily/weekly, I will get back to Green." class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 text-sm outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('goal-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold hover:opacity-90">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Add / Edit Task Modal -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="task-modal-title" class="text-base font-extrabold">Add New Task</h3>
+        <button onclick="closeModal('task-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="task-form" onsubmit="handleTaskSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="tf-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Task Title *</label>
+          <input type="text" id="tf-title" required placeholder="e.g., Book a gas cylinder" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Horizon</label>
+            <select id="tf-horizon" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none">
+              <option value="short">Short-Term / Errand</option>
+              <option value="long">Long-Term Project</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Priority</label>
+            <select id="tf-priority" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none">
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Due Date</label>
+          <input type="date" id="tf-due" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Notes (optional)</label>
+          <input type="text" id="tf-notes" placeholder="Any quick details..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('task-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold hover:opacity-90">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Add / Edit Birthday & Reminder Modal -->
+  <div id="reminder-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="reminder-modal-title" class="text-base font-extrabold">Add Birthday / Reminder</h3>
+        <button onclick="closeModal('reminder-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="reminder-form" onsubmit="handleReminderSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="rf-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Title / Person *</label>
+          <input type="text" id="rf-title" required placeholder="e.g., Mom's Birthday" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Category</label>
+            <select id="rf-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none">
+              <option value="Birthday">Birthday</option>
+              <option value="Anniversary">Anniversary</option>
+              <option value="Bill/Renewal">Bill / Renewal</option>
+              <option value="Personal Reminder">Personal Reminder</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date *</label>
+            <input type="date" id="rf-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Notes (optional)</label>
+          <input type="text" id="rf-notes" placeholder="Gift idea, policy number, etc." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('reminder-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold hover:opacity-90">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Calendar Day Log Modal -->
+  <div id="day-log-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">Log Daily Entry</h3>
+          <p id="day-log-date-label" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button onclick="closeModal('day-log-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="day-log-form" onsubmit="handleDayLogSubmit(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Day Status</label>
+          <select id="dl-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none">
+            <option value="hit">Hit Target / Completed (Green)</option>
+            <option value="partial">Partial / Moderate (Yellow)</option>
+            <option value="miss">Missed / Skipped (Red)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Primary Metric Value (optional)</label>
+          <input type="number" step="any" id="dl-value" placeholder="e.g., 45 (mins), 61.2 (kg), 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Daily Note</label>
+          <textarea id="dl-note" rows="2" placeholder="What went well or got in the way?" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteDayLog()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">Clear Entry</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('day-log-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold hover:opacity-90">Save Log</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+        <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold">Reset Demo Data?</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">This will restore all 10 default 2027 goals, sample tasks, reminders, and demo calendar logs.</p>
+      </div>
+      <div class="flex justify-center gap-2">
+        <button onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+        <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold shadow-xl"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'nikhil_os_dashboard_v2';
+
+    const LIFE_THEMES = [
+      {
+        id: 'Career & Learning',
+        name: 'Career & Learning',
+        icon: 'briefcase',
+        subtitle: 'Product management transition & practical AI mastery',
+        accent: 'text-indigo-600 dark:text-indigo-400',
+        bg: 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200/70 dark:border-indigo-900/60',
+        bar: 'bg-indigo-500'
+      },
+      {
+        id: 'Health & Fitness',
+        name: 'Health & Fitness',
+        icon: 'activity',
+        subtitle: 'Body composition, 60 kg target & zero midnight munching',
+        accent: 'text-emerald-600 dark:text-emerald-400',
+        bg: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/70 dark:border-emerald-900/60',
+        bar: 'bg-emerald-500'
+      },
+      {
+        id: 'Lifestyle Habits',
+        name: 'Lifestyle Habits',
+        icon: 'book-open',
+        subtitle: 'Mindful screen-time cap (9 hrs/wk) & 6 books in 2027',
+        accent: 'text-amber-600 dark:text-amber-400',
+        bg: 'bg-amber-50 dark:bg-amber-950/50 border-amber-200/70 dark:border-amber-900/60',
+        bar: 'bg-amber-500'
+      },
+      {
+        id: 'Skills & Experiences',
+        name: 'Skills & Experiences',
+        icon: 'compass',
+        subtitle: 'Guitar fundamentals & 1 international + 4 domestic trips',
+        accent: 'text-sky-600 dark:text-sky-400',
+        bg: 'bg-sky-50 dark:bg-sky-950/50 border-sky-200/70 dark:border-sky-900/60',
+        bar: 'bg-sky-500'
+      },
+      {
+        id: 'Wealth & Investing',
+        name: 'Wealth & Investing',
+        icon: 'trending-up',
+        subtitle: 'Active market learning & disciplined capital allocation',
+        accent: 'text-purple-600 dark:text-purple-400',
+        bg: 'bg-purple-50 dark:bg-purple-950/50 border-purple-200/70 dark:border-purple-900/60',
+        bar: 'bg-purple-500'
+      }
+    ];
+
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function addDaysISO(offset) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createInitialData() {
+      const today = getTodayISO();
+      return {
+        goals: [
+          {
+            id: 'g1', title: 'Switch to Product Manager role', category: 'Career & Learning', timeline: 'Q4 2027',
+            type: 'Input-Driven + Milestones', status: 'yellow',
+            description: 'Build PM case studies, network with hiring managers, and transition into a PM role.',
+            yellowAction: 'Block 45 mins every Tue/Thu to ship 1 PM teardown per fortnight and message 3 PMs/week.',
+            inputs: [
+              { id: 'g1_i1', name: 'PM case study / prep', unit: 'mins', target: 45 },
+              { id: 'g1_i2', name: 'Networking outreach', unit: 'msgs', target: 3 }
+            ],
+            milestones: [
+              { id: 'g1_m1', title: 'Build portfolio with 3 product teardowns', done: false },
+              { id: 'g1_m2', title: 'Complete 5 mock PM interviews', done: false },
+              { id: 'g1_m3', title: 'Land PM offer', done: false }
+            ]
+          },
+          {
+            id: 'g2', title: 'Learn AI and complete 2 certifications', category: 'Career & Learning', timeline: 'Sep 2027',
+            type: 'Input-Driven + Milestones', status: 'green',
+            description: 'Build strong applied AI/LLM fluency and earn 2 recognized certifications.',
+            yellowAction: 'Schedule 30 mins of structured coursework right after morning coffee.',
+            inputs: [{ id: 'g2_i1', name: 'AI study / hands-on lab', unit: 'mins', target: 30 }],
+            milestones: [
+              { id: 'g2_m1', title: 'AI Certification #1', done: false },
+              { id: 'g2_m2', title: 'AI Certification #2', done: false }
+            ]
+          },
+          {
+            id: 'g5', title: 'Build muscle and reduce body fat percentage', category: 'Health & Fitness', timeline: 'Ongoing 2027',
+            type: 'Input-Driven', status: 'green',
+            description: 'Consistent resistance training, high protein intake, and daily step target.',
+            yellowAction: 'Prepare gym bag the night before and hit at least 4 sessions/week.',
+            inputs: [
+              { id: 'g5_i1', name: 'Strength training session', unit: 'sessions', target: 1 },
+              { id: 'g5_i2', name: 'Daily step count', unit: 'steps', target: 10000 }
+            ],
+            milestones: []
+          },
+          {
+            id: 'g6', title: 'Ideal weight should be 60 kgs', category: 'Health & Fitness', timeline: 'Oct 2027',
+            type: 'Input-Driven', status: 'yellow',
+            description: 'Track morning weight consistently and maintain a sustainable calorie deficit.',
+            yellowAction: 'Weigh in every morning before breakfast and keep dinner light before 8:30 PM.',
+            inputs: [{ id: 'g6_i1', name: 'Morning weight', unit: 'kg', target: 60 }],
+            milestones: []
+          },
+          {
+            id: 'g7', title: 'Completely stop eating junk - midnight munching', category: 'Health & Fitness', timeline: 'Ongoing 2027',
+            type: 'Input-Driven', status: 'red',
+            description: 'Eliminate late-night junk food and build a strict kitchen-closed cutoff.',
+            yellowAction: 'Keep zero chips/snacks at home and drink warm herbal tea if cravings hit after 9 PM.',
+            inputs: [{ id: 'g7_i1', name: 'Clean night (no junk)', unit: 'pass', target: 1 }],
+            milestones: []
+          },
+          {
+            id: 'g4', title: 'Weekly movie/series consumption limited to 9 hrs', category: 'Lifestyle Habits', timeline: 'Ongoing 2027',
+            type: 'Input-Driven Cap', status: 'yellow',
+            description: '45 mins/day on weekdays + 1 movie on weekends (max 9 hrs / 540 mins per week).',
+            yellowAction: 'Set a 45-min auto-timer on weeknights and save new episodes for the weekend slot.',
+            inputs: [{ id: 'g4_i1', name: 'Watch time (<=45m weekday)', unit: 'mins', target: 45 }],
+            milestones: []
+          },
+          {
+            id: 'g8', title: 'Finish 6 books in a year', category: 'Lifestyle Habits', timeline: 'Dec 2027',
+            type: 'Input-Driven + Milestones', status: 'green',
+            description: 'Read 6 meaningful books (1 every 2 months) with a steady daily habit.',
+            yellowAction: 'Read 15 pages before sleeping instead of scrolling.',
+            inputs: [{ id: 'g8_i1', name: 'Daily reading', unit: 'mins', target: 25 }],
+            milestones: [
+              { id: 'g8_m1', title: 'Book 1 (Jan–Feb)', done: true },
+              { id: 'g8_m2', title: 'Book 2 (Mar–Apr)', done: false },
+              { id: 'g8_m3', title: 'Book 3 (May–Jun)', done: false },
+              { id: 'g8_m4', title: 'Book 4 (Jul–Aug)', done: false },
+              { id: 'g8_m5', title: 'Book 5 (Sep–Oct)', done: false },
+              { id: 'g8_m6', title: 'Book 6 (Nov–Dec)', done: false }
+            ]
+          },
+          {
+            id: 'g3', title: 'Learn the guitar basics', category: 'Skills & Experiences', timeline: 'Dec 2027',
+            type: 'Input-Driven + Milestones', status: 'green',
+            description: 'Master open chords, strumming patterns, and play 3 full songs smoothly.',
+            yellowAction: 'Keep the guitar on a stand next to your desk for easy 10-min drills.',
+            inputs: [{ id: 'g3_i1', name: 'Guitar practice', unit: 'mins', target: 20 }],
+            milestones: [
+              { id: 'g3_m1', title: 'Open chords mastered (C, G, D, Em, Am)', done: false },
+              { id: 'g3_m2', title: 'Play 3 full songs start to finish', done: false }
+            ]
+          },
+          {
+            id: 'g9', title: 'Travel to 1 international and 4 domestic places', category: 'Skills & Experiences', timeline: 'Dec 2027',
+            type: 'Milestone', status: 'green',
+            description: 'Plan and enjoy 1 international trip and 4 domestic getaways in 2027.',
+            yellowAction: 'Book flights 60 days ahead to stay comfortably within budget.',
+            inputs: [],
+            milestones: [
+              { id: 'g9_m1', title: 'International Trip 1', done: false },
+              { id: 'g9_m2', title: 'Domestic Trip 1', done: false },
+              { id: 'g9_m3', title: 'Domestic Trip 2', done: false },
+              { id: 'g9_m4', title: 'Domestic Trip 3', done: false },
+              { id: 'g9_m5', title: 'Domestic Trip 4', done: false }
+            ]
+          },
+          {
+            id: 'g10', title: 'Learn and invest actively', category: 'Wealth & Investing', timeline: 'Ongoing 2027',
+            type: 'Input-Driven', status: 'yellow',
+            description: 'Study market fundamentals, review portfolio, and allocate capital consistently.',
+            yellowAction: 'Set a recurring 1st-of-month review for portfolio rebalancing and SIPs.',
+            inputs: [
+              { id: 'g10_i1', name: 'Market / investing study', unit: 'mins', target: 45 },
+              { id: 'g10_i2', name: 'Portfolio review', unit: 'count', target: 1 }
+            ],
+            milestones: []
+          }
+        ],
+        logs: {
+          g1: {
+            '2027-01-02': { status: 'hit', value: 45, note: 'Reviewed SaaS onboarding teardown' },
+            '2027-01-04': { status: 'hit', value: 60, note: 'Messaged 2 PMs on LinkedIn' },
+            '2027-01-06': { status: 'partial', value: 25, note: 'Quick reading on metrics' }
+          },
+          g2: {
+            '2027-01-01': { status: 'hit', value: 40, note: 'Prompt engineering module 1' },
+            '2027-01-03': { status: 'hit', value: 35, note: 'Hands-on RAG lab' },
+            '2027-01-05': { status: 'hit', value: 30, note: 'Watched evals lecture' }
+          },
+          g5: {
+            '2027-01-02': { status: 'hit', value: 10500, note: 'Push day + walk' },
+            '2027-01-04': { status: 'hit', value: 11200, note: 'Pull day' }
+          },
+          g6: {
+            '2027-01-01': { status: 'partial', value: 62.4, note: 'Starting weight baseline' },
+            '2027-01-05': { status: 'hit', value: 62.0, note: 'Down 0.4 kg' }
+          },
+          g7: {
+            '2027-01-01': { status: 'miss', value: 0, note: 'Late snack after movie' },
+            '2027-01-02': { status: 'hit', value: 1, note: 'Herbal tea only' }
+          },
+          g4: {
+            '2027-01-02': { status: 'hit', value: 40, note: '1 episode' },
+            '2027-01-03': { status: 'partial', value: 65, note: 'Over by 20 mins' }
+          },
+          g8: {
+            '2027-01-01': { status: 'hit', value: 30, note: 'Finished chapter 2' },
+            '2027-01-04': { status: 'hit', value: 25, note: 'Before bed' }
+          },
+          g3: {
+            '2027-01-03': { status: 'hit', value: 25, note: 'C-G-D chord switching' }
+          }
+        },
+        tasks: [
+          { id: 't1', title: 'Book a gas cylinder', horizon: 'short', priority: 'high', due: today, done: false, notes: 'Indane booking via WhatsApp' },
+          { id: 't2', title: 'Review F&O positions', horizon: 'short', priority: 'high', due: today, done: false, notes: 'Check stop-loss and expiry' },
+          { id: 't3', title: 'Order Cothas coffee refill', horizon: 'short', priority: 'medium', due: addDaysISO(1), done: false, notes: '500g filter roast' },
+          { id: 't4', title: 'Pay broadband bill', horizon: 'short', priority: 'low', due: addDaysISO(2), done: true, notes: 'Auto-receipt saved' },
+          { id: 't5', title: 'Draft PM portfolio teardown #1', horizon: 'long', priority: 'high', due: addDaysISO(14), done: false, notes: 'Linked to Career & Learning' },
+          { id: 't6', title: 'Research Vietnam vs Thailand itinerary', horizon: 'long', priority: 'medium', due: addDaysISO(30), done: false, notes: 'International trip 2027' }
+        ],
+        reminders: [
+          { id: 'r1', title: "Aarav's Birthday", category: 'Birthday', date: addDaysISO(5), notes: 'Order a book gift' },
+          { id: 'r2', title: 'Car Insurance Renewal', category: 'Bill/Renewal', date: addDaysISO(12), notes: 'Compare zero-dep quotes' },
+          { id: 'r3', title: "Parents' Anniversary", category: 'Anniversary', date: addDaysISO(24), notes: 'Book dinner reservation' },
+          { id: 'r4', title: 'Annual Health Checkup', category: 'Personal Reminder', date: addDaysISO(40), notes: 'Fasting lipid + vitamin D' }
+        ]
+      };
+    }
+
+    // ==================== STATE ====================
+    const BASE = 'https://script.google.com/macros/s/';
+    const DEPLOYMENT_ID = 'AKfycbwn_5kNBSmhS7z4PEXOgRYWuDWjnLtn9D1gbG2iqseBO1EKao8lJvwvQoDqKf_k3AlU';
+    const APPS_SCRIPT_URL = `${BASE}${DEPLOYMENT_ID}/exec`;
+    let appData = loadData();
+    let currentView = 'home'; // 'home' | 'goals' | 'tasks' | 'reminders' | goal.id
+    let carouselIndex = 0;
+    let filterTheme = 'all';
+    let filterRAG = 'all';
+    let collapsedThemes = {};
+    let taskTab = 'short'; // 'short' | 'long'
+    let taskStatusFilter = 'all'; // 'all' | 'pending' | 'done'
+    let reminderFilter = 'all';
+    let chartAgg = 'day'; // 'day' | 'week' | 'month'
+    let calYear = 2027;
+    let calMonth = 0; // Jan 2027
+    let editingDayKey = null;
+    let activeChartInstance = null;
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.warn('Could not load localStorage:', e);
+      }
+      return createInitialData();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        const ind = document.getElementById('sync-indicator');
+        if (ind) {
+          ind.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Saved locally</span>`;
+        }
+      } catch (e) {
+        console.error('Failed to save data:', e);
+      }
+      updateSidebarBadges();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add('hidden');
+        t.classList.remove('flex');
+      }, 2400);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      localStorage.setItem('nikhil_os_theme', html.classList.contains('dark') ? 'dark' : 'light');
+      if (currentView && appData.goals.some(g => g.id === currentView)) {
+        renderGoalChart(appData.goals.find(g => g.id === currentView));
+      }
+    }
+
+    function toggleMobileSidebar(show) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (show) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function toggleQuickAdd() {
+      document.getElementById('quick-add-menu').classList.toggle('hidden');
+    }
+    function closeQuickAdd() {
+      document.getElementById('quick-add-menu').classList.add('hidden');
+    }
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('quick-add-wrapper');
+      if (wrap && !wrap.contains(e.target)) closeQuickAdd();
+    });
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    // ==================== HELPERS ====================
+    function getRAGClasses(status) {
+      if (status === 'green') return { label: 'Green', dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900' };
+      if (status === 'yellow') return { label: 'Yellow', dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900' };
+      return { label: 'Red', dot: 'bg-rose-500', badge: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900' };
+    }
+
+    function getGoalProgress(goal) {
+      const ms = goal.milestones || [];
+      const logs = Object.values(appData.logs[goal.id] || {});
+      if (goal.type === 'Milestone' && ms.length > 0) {
+        const done = ms.filter(m => m.done).length;
+        return { pct: Math.round((done / ms.length) * 100), label: `${done}/${ms.length} milestones` };
+      }
+      if (logs.length > 0) {
+        const hits = logs.filter(l => l.status === 'hit').length;
+        const partials = logs.filter(l => l.status === 'partial').length;
+        const score = Math.round(((hits + partials * 0.5) / logs.length) * 100);
+        return { pct: Math.min(100, score), label: `${logs.length} check-in${logs.length === 1 ? '' : 's'}` };
+      }
+      if (ms.length > 0) {
+        const done = ms.filter(m => m.done).length;
+        return { pct: Math.round((done / ms.length) * 100), label: `${done}/${ms.length} milestones` };
+      }
+      return { pct: goal.status === 'green' ? 60 : goal.status === 'yellow' ? 35 : 10, label: 'No logs yet' };
+    }
+
+    function computeGoalKPIs() {
+      const total = appData.goals.length;
+      const green = appData.goals.filter(g => g.status === 'green').length;
+      const yellow = appData.goals.filter(g => g.status === 'yellow').length;
+      const red = appData.goals.filter(g => g.status === 'red').length;
+      const avgPct = total ? Math.round(appData.goals.reduce((s, g) => s + getGoalProgress(g).pct, 0) / total) : 0;
+      const totalCheckins = Object.values(appData.logs || {}).reduce((acc, obj) => acc + Object.keys(obj || {}).length, 0);
+      return { total, green, yellow, red, avgPct, totalCheckins };
+    }
+
+    function computeThemeStats(themeId) {
+      const goals = appData.goals.filter(g => g.category === themeId);
+      const green = goals.filter(g => g.status === 'green').length;
+      const yellow = goals.filter(g => g.status === 'yellow').length;
+      const red = goals.filter(g => g.status === 'red').length;
+      const avgPct = goals.length ? Math.round(goals.reduce((s, g) => s + getGoalProgress(g).pct, 0) / goals.length) : 0;
+      return { goals, total: goals.length, green, yellow, red, avgPct };
+    }
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return 9999;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      const diff = Math.round((target - today) / (1000 * 60 * 60 * 24));
+      return diff;
+    }
+
+    function updateSidebarBadges() {
+      document.getElementById('nav-goals-count').textContent = appData.goals.length;
+      document.getElementById('nav-tasks-count').textContent = appData.tasks.filter(t => !t.done).length;
+      document.getElementById('nav-reminders-count').textContent = appData.reminders.filter(r => daysUntil(r.date) >= 0 && daysUntil(r.date) <= 30).length;
+
+      const themesList = document.getElementById('sidebar-themes-list');
+      if (themesList) {
+        themesList.innerHTML = LIFE_THEMES.map(t => {
+          const st = computeThemeStats(t.id);
+          return `
+            <button onclick="filterTheme='${t.id}'; navigateTo('goals')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <span class="flex items-center gap-2 truncate">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5 shrink-0 ${t.accent}"></i>
+                <span class="truncate">${t.name}</span>
+              </span>
+              <span class="text-[10px] font-bold text-slate-400">${st.total}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigateTo(view) {
+      if (activeChartInstance) {
+        activeChartInstance.destroy();
+        activeChartInstance = null;
+      }
+      currentView = view;
+      toggleMobileSidebar(false);
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === view || (view.startsWith('g') && btn.dataset.nav === 'goals');
+        btn.className = `nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+          isActive
+            ? 'bg-slate-900 text-white dark:bg-indigo-600'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+
+      const titleEl = document.getElementById('header-title');
+      const subEl = document.getElementById('header-subtitle');
+      const todayLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+      subEl.textContent = todayLabel;
+
+      if (view === 'home') {
+        titleEl.textContent = 'Home — Daily Command Center';
+        renderHome();
+      } else if (view === 'goals') {
+        titleEl.textContent = '2027 Goals — 5 Life Themes';
+        renderGoalsOverview();
+      } else if (view === 'tasks') {
+        titleEl.textContent = 'Task List';
+        renderTasksView();
+      } else if (view === 'reminders') {
+        titleEl.textContent = 'Birthdays & Reminders';
+        renderRemindersView();
+      } else {
+        const g = appData.goals.find(item => item.id === view);
+        if (g) {
+          titleEl.textContent = g.title;
+          subEl.textContent = `${g.category} • ${g.timeline}`;
+          renderGoalDetail(g);
+        } else {
+          renderHome();
+        }
+      }
+      updateSidebarBadges();
+      refreshIcons();
+    }
+
+    // ==================== 1. HOME (COMMAND CENTER + 4-SLIDE CAROUSEL) ====================
+    function renderHome() {
+      const kpi = computeGoalKPIs();
+      const pendingToday = appData.tasks.filter(t => !t.done && t.horizon === 'short');
+      const upcomingRem = [...appData.reminders]
+        .map(r => ({ ...r, days: daysUntil(r.date) }))
+        .filter(r => r.days >= 0)
+        .sort((a, b) => a.days - b.days)
+        .slice(0, 4);
+
+      const quickHabits = [
+        { goalId: 'g7', label: 'No Midnight Junk', icon: 'utensils-crossed', color: 'text-rose-500' },
+        { goalId: 'g5', label: 'Workout / 10k Steps', icon: 'dumbbell', color: 'text-emerald-500' },
+        { goalId: 'g4', label: 'Watch Time <=45m', icon: 'tv', color: 'text-amber-500' },
+        { goalId: 'g8', label: 'Read 25 mins', icon: 'book-open', color: 'text-indigo-500' }
+      ];
+      const todayISO = getTodayISO();
+
+      const container = document.getElementById('app-content');
+      container.innerHTML = `
+        <!-- 4-Slide Daily Brief Carousel -->
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden mb-6">
+          <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">Daily Brief</span>
+              <span id="carousel-counter" class="text-[11px] font-semibold text-slate-400">1 / 4</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="moveCarousel(-1)" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Previous slide">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button onclick="moveCarousel(1)" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Next slide">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-hidden">
+            <div id="carousel-track" class="carousel-track" style="transform: translateX(-${carouselIndex * 25}%);">
+
+              <!-- SLIDE 1: Today's Summary -->
+              <div class="carousel-slide p-5 sm:p-6 min-h-[260px] flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Today's Summary</h3>
+                      <p class="text-xs text-slate-500 dark:text-slate-400">${pendingToday.length} pending short-term tasks on your plate</p>
+                    </div>
+                    <button onclick="navigateTo('tasks')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">View All</button>
+                  </div>
+                  <div class="space-y-2">
+                    ${pendingToday.slice(0, 4).map(t => `
+                      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                        <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                          <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')" class="w-4 h-4 rounded accent-indigo-600 shrink-0" />
+                          <span class="text-sm font-medium truncate ${t.done ? 'line-through text-slate-400' : ''}">${t.title}</span>
+                        </label>
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${t.priority === 'high' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}">${t.priority}</span>
+                      </div>
+                    `).join('') || `<p class="text-sm text-emerald-600 font-semibold py-6 text-center">All caught up on short-term tasks today!</p>`}
+                  </div>
+                </div>
+              </div>
+
+              <!-- SLIDE 2: 2027 Goals Pulse -->
+              <div class="carousel-slide p-5 sm:p-6 min-h-[260px] flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">2027 Goals Pulse</h3>
+                      <p class="text-xs text-slate-500 dark:text-slate-400">RAG status across all 5 Life Themes</p>
+                    </div>
+                    <span class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">${kpi.avgPct}%</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2.5 mb-4">
+                    <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/60 text-center">
+                      <p class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">${kpi.green}</p>
+                      <p class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Green</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/60 text-center">
+                      <p class="text-xl font-extrabold text-amber-700 dark:text-amber-300">${kpi.yellow}</p>
+                      <p class="text-[11px] font-bold text-amber-600 dark:text-amber-400">Yellow</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/60 text-center">
+                      <p class="text-xl font-extrabold text-rose-700 dark:text-rose-300">${kpi.red}</p>
+                      <p class="text-[11px] font-bold text-rose-600 dark:text-rose-400">Red</p>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    ${LIFE_THEMES.map(t => {
+                      const st = computeThemeStats(t.id);
+                      const dot = st.red > 0 ? 'bg-rose-500' : st.yellow > 0 ? 'bg-amber-500' : 'bg-emerald-500';
+                      return `
+                        <button onclick="filterTheme='${t.id}'; navigateTo('goals')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors">
+                          <span class="w-1.5 h-1.5 rounded-full ${dot}"></span>
+                          <span>${t.name}</span>
+                          <span class="text-slate-400 font-bold">${st.avgPct}%</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- SLIDE 3: Upcoming Birthdays & Reminders -->
+              <div class="carousel-slide p-5 sm:p-6 min-h-[260px] flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Upcoming Birthdays & Reminders</h3>
+                      <p class="text-xs text-slate-500 dark:text-slate-400">Next dates on your radar</p>
+                    </div>
+                    <button onclick="navigateTo('reminders')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Manage</button>
+                  </div>
+                  <div class="space-y-2">
+                    ${upcomingRem.map(r => `
+                      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold truncate">${r.title}</p>
+                          <p class="text-[11px] text-slate-500">${r.category} • ${r.date}</p>
+                        </div>
+                        <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full ${r.days <= 7 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'}">
+                          ${r.days === 0 ? 'Today!' : `${r.days}d left`}
+                        </span>
+                      </div>
+                    `).join('') || `<p class="text-sm text-slate-400 text-center py-6">No upcoming reminders.</p>`}
+                  </div>
+                </div>
+              </div>
+
+              <!-- SLIDE 4: Daily Focus & Habits -->
+              <div class="carousel-slide p-5 sm:p-6 min-h-[260px] flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Daily Focus & Quick Logs</h3>
+                      <p class="text-xs text-slate-500 dark:text-slate-400">One-tap check-in for today (${todayISO})</p>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${quickHabits.map(h => {
+                      const entry = (appData.logs[h.goalId] || {})[todayISO];
+                      const isHit = entry && entry.status === 'hit';
+                      return `
+                        <button onclick="quickToggleHabit('${h.goalId}')" class="flex items-center justify-between p-3.5 rounded-xl border text-left transition-colors ${
+                          isHit
+                            ? 'bg-emerald-50 border-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-800'
+                            : 'bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700 hover:border-indigo-300'
+                        }">
+                          <div class="flex items-center gap-3">
+                            <i data-lucide="${h.icon}" class="w-5 h-5 ${isHit ? 'text-emerald-600' : h.color}"></i>
+                            <div>
+                              <p class="text-sm font-bold">${h.label}</p>
+                              <p class="text-[11px] text-slate-500">${isHit ? 'Logged today' : 'Tap to mark hit'}</p>
+                            </div>
+                          </div>
+                          <i data-lucide="${isHit ? 'check-circle-2' : 'circle'}" class="w-5 h-5 ${isHit ? 'text-emerald-600' : 'text-slate-300'}"></i>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Dot Indicators -->
+          <div class="px-5 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-2">
+            ${[0, 1, 2, 3].map(idx => `
+              <button onclick="goToSlide(${idx})" class="h-2 rounded-full transition-all ${carouselIndex === idx ? 'w-6 bg-indigo-600' : 'w-2 bg-slate-300 dark:bg-slate-700'}" aria-label="Slide ${idx + 1}"></button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Compact Preview Widgets Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div onclick="navigateTo('goals')" class="transition-card cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <i data-lucide="target" class="w-5 h-5"></i>
+              </div>
+              <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Open -></span>
+            </div>
+            <h4 class="text-base font-extrabold">2027 Goals</h4>
+            <p class="text-xs text-slate-500 mt-1">${kpi.total} goals across 5 Life Themes • ${kpi.green} Green, ${kpi.yellow} Yellow, ${kpi.red} Red</p>
+          </div>
+
+          <div onclick="navigateTo('tasks')" class="transition-card cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <i data-lucide="check-square" class="w-5 h-5"></i>
+              </div>
+              <span class="text-xs font-bold text-amber-600 dark:text-amber-400">Open -></span>
+            </div>
+            <h4 class="text-base font-extrabold">Task List</h4>
+            <p class="text-xs text-slate-500 mt-1">${appData.tasks.filter(t => !t.done && t.horizon === 'short').length} short-term errands & ${appData.tasks.filter(t => !t.done && t.horizon === 'long').length} long-term projects pending</p>
+          </div>
+
+          <div onclick="navigateTo('reminders')" class="transition-card cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-9 h-9 rounded-xl bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 flex items-center justify-center">
+                <i data-lucide="cake" class="w-5 h-5"></i>
+              </div>
+              <span class="text-xs font-bold text-pink-600 dark:text-pink-400">Open -></span>
+            </div>
+            <h4 class="text-base font-extrabold">Birthdays & Reminders</h4>
+            <p class="text-xs text-slate-500 mt-1">${upcomingRem.length ? `Next: ${upcomingRem[0].title} (${upcomingRem[0].days}d left)` : 'No upcoming dates'}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function moveCarousel(dir) {
+      carouselIndex = (carouselIndex + dir + 4) % 4;
+      updateCarouselUI();
+    }
+    function goToSlide(idx) {
+      carouselIndex = idx;
+      updateCarouselUI();
+    }
+    function updateCarouselUI() {
+      const track = document.getElementById('carousel-track');
+      if (track) track.style.transform = `translateX(-${carouselIndex * 25}%)`;
+      const counter = document.getElementById('carousel-counter');
+      if (counter) counter.textContent = `${carouselIndex + 1} / 4`;
+      renderHome();
+      refreshIcons();
+    }
+
+    function quickToggleHabit(goalId) {
+      const todayISO = getTodayISO();
+      if (!appData.logs[goalId]) appData.logs[goalId] = {};
+      if (appData.logs[goalId][todayISO] && appData.logs[goalId][todayISO].status === 'hit') {
+        delete appData.logs[goalId][todayISO];
+        showToast('Removed today’s check-in');
+      } else {
+        appData.logs[goalId][todayISO] = { status: 'hit', value: 1, note: 'Quick logged from Daily Brief' };
+        showToast('Logged as Hit for today!');
+      }
+      saveData();
+      renderHome();
+      refreshIcons();
+    }
+
+    // ==================== 2. 2027 GOALS HOMEPAGE (5 LIFE THEMES) ====================
+    function renderGoalsOverview() {
+      const kpi = computeGoalKPIs();
+      const visibleThemes = LIFE_THEMES.filter(t => filterTheme === 'all' || filterTheme === t.id);
+
+      const container = document.getElementById('app-content');
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Annual Tracker • 5 Life Themes</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">2027 Goals & Input Tracker</h2>
+          </div>
+          <button onclick="openGoalModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-sm font-semibold hover:opacity-90 shadow-xs shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add New Goal
+          </button>
+        </div>
+
+        <!-- 6-Card KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Goals</p>
+            <p class="text-2xl font-extrabold mt-1">${kpi.total}</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/60 rounded-2xl p-4">
+            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Green</p>
+            <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">${kpi.green}</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/60 rounded-2xl p-4">
+            <p class="text-[11px] font-semibold text-amber-600 uppercase">Yellow</p>
+            <p class="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-1">${kpi.yellow}</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-4">
+            <p class="text-[11px] font-semibold text-rose-600 uppercase">Red</p>
+            <p class="text-2xl font-extrabold text-rose-700 dark:text-rose-300 mt-1">${kpi.red}</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Avg Progress</p>
+            <p class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">${kpi.avgPct}%</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Check-ins</p>
+            <p class="text-2xl font-extrabold mt-1">${kpi.totalCheckins}</p>
+          </div>
+        </div>
+
+        <!-- Theme Filter Pill Bar + RAG Status Filter -->
+        <div class="flex flex-col gap-3 mb-6">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="filterTheme='all'; renderGoalsOverview(); refreshIcons();" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${filterTheme === 'all' ? 'bg-slate-900 text-white border-slate-900 dark:bg-indigo-600 dark:border-indigo-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'}">
+              All Themes
+            </button>
+            ${LIFE_THEMES.map(t => `
+              <button onclick="filterTheme='${t.id}'; renderGoalsOverview(); refreshIcons();" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${filterTheme === t.id ? 'bg-slate-900 text-white border-slate-900 dark:bg-indigo-600 dark:border-indigo-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'}">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i>
+                <span>${t.name}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Status:</span>
+            ${['all', 'green', 'yellow', 'red'].map(st => `
+              <button onclick="filterRAG='${st}'; renderGoalsOverview(); refreshIcons();" class="px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors ${filterRAG === st ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'}">
+                ${st === 'all' ? 'All' : st.charAt(0).toUpperCase() + st.slice(1)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Collapsible Theme Summary Sections -->
+        <div class="space-y-5">
+          ${visibleThemes.map(theme => {
+            const stats = computeThemeStats(theme.id);
+            const filteredGoals = stats.goals.filter(g => filterRAG === 'all' || g.status === filterRAG);
+            const isCollapsed = !!collapsedThemes[theme.id];
+
+            return `
+              <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+                <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b ${isCollapsed ? 'border-transparent' : 'border-slate-100 dark:border-slate-800'}">
+                  <div class="flex items-start gap-3.5 cursor-pointer flex-1 min-w-0" onclick="collapsedThemes['${theme.id}']=!collapsedThemes['${theme.id}']; renderGoalsOverview(); refreshIcons();">
+                    <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${theme.bg} ${theme.accent}">
+                      <i data-lucide="${theme.icon}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${theme.name}</h3>
+                        <span class="text-[11px] font-semibold text-slate-400">(${stats.total} ${stats.total === 1 ? 'goal' : 'goals'})</span>
+                      </div>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${theme.subtitle}</p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-900/60">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${stats.green}
+                      </span>
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/70 dark:border-amber-900/60">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${stats.yellow}
+                      </span>
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200/70 dark:border-rose-900/60">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${stats.red}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-2 min-w-[110px]">
+                      <div class="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-full rounded-full ${theme.bar}" style="width:${Math.max(stats.total ? 4 : 0, stats.avgPct)}%"></div>
+                      </div>
+                      <span class="text-xs font-extrabold w-8 text-right">${stats.avgPct}%</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="openGoalModal('${theme.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-[11px] font-bold transition-colors inline-flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3 h-3"></i> Add Goal
+                      </button>
+                      <button onclick="collapsedThemes['${theme.id}']=!collapsedThemes['${theme.id}']; renderGoalsOverview(); refreshIcons();" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="${isCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                ${isCollapsed ? '' : `
+                  <div class="p-4 sm:p-5 bg-slate-50/50 dark:bg-slate-950/30">
+                    ${filteredGoals.length > 0 ? `
+                      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        ${filteredGoals.map(g => {
+                          const rag = getRAGClasses(g.status);
+                          const prog = getGoalProgress(g);
+                          const barColor = g.status === 'green' ? 'bg-emerald-500' : g.status === 'yellow' ? 'bg-amber-500' : 'bg-rose-500';
+                          return `
+                            <div onclick="navigateTo('${g.id}')" class="transition-card cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+                              <div>
+                                <div class="flex items-start justify-between gap-2 mb-2.5">
+                                  <span class="text-[11px] font-semibold text-slate-500">${g.timeline}</span>
+                                  <button onclick="event.stopPropagation(); cycleRAG('${g.id}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${rag.badge}">
+                                    <span class="w-1.5 h-1.5 rounded-full ${rag.dot}"></span>${rag.label}
+                                  </button>
+                                </div>
+                                <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug mb-1">${g.title}</h4>
+                                <p class="text-[11px] text-slate-500 mb-3.5">${g.type}</p>
+                              </div>
+                              <div class="space-y-2">
+                                <div class="flex justify-between text-xs font-semibold"><span>${prog.label}</span><span>${prog.pct}%</span></div>
+                                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${barColor}" style="width:${Math.max(4, prog.pct)}%"></div></div>
+                                ${g.status === 'yellow' && g.yellowAction ? `
+                                  <div class="mt-2 p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 text-[11px] text-amber-800 dark:text-amber-300">
+                                    <span class="font-bold">If I do X:</span> ${g.yellowAction}
+                                  </div>
+                                ` : ''}
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : `<p class="text-center text-xs text-slate-400 py-6 italic">No goals match the selected status filter in ${theme.name}.</p>`}
+                  </div>
+                `}
+              </section>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function cycleRAG(goalId) {
+      const g = appData.goals.find(item => item.id === goalId);
+      if (!g) return;
+      const order = ['green', 'yellow', 'red'];
+      g.status = order[(order.indexOf(g.status) + 1) % 3];
+      saveData();
+      if (currentView === 'goals') renderGoalsOverview();
+      else navigateTo(currentView);
+      refreshIcons();
+    }
+
+    // ==================== 3. GOAL DETAIL VIEW (CALENDAR + CHART.JS) ====================
+    function renderGoalDetail(goal) {
+      const rag = getRAGClasses(goal.status);
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const goalLogs = appData.logs[goal.id] || {};
+
+      let calCells = '';
+      for (let i = 0; i < firstDay; i++) {
+        calCells += `<div class="h-10 sm:h-12 rounded-xl bg-transparent"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const entry = goalLogs[key];
+        let bg = 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 hover:border-indigo-400';
+        if (entry) {
+          if (entry.status === 'hit') bg = 'bg-emerald-100 border-emerald-300 text-emerald-900 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-200';
+          else if (entry.status === 'partial') bg = 'bg-amber-100 border-amber-300 text-amber-900 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-200';
+          else bg = 'bg-rose-100 border-rose-300 text-rose-900 dark:bg-rose-950/60 dark:border-rose-800 dark:text-rose-200';
+        }
+        calCells += `
+          <button onclick="openDayLogModal('${goal.id}', '${key}')" class="h-10 sm:h-12 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition-colors ${bg}">
+            <span>${d}</span>
+            ${entry && entry.value !== undefined && entry.value !== '' ? `<span class="text-[9px] font-semibold opacity-80">${entry.value}</span>` : ''}
+          </button>
+        `;
+      }
+
+      const container = document.getElementById('app-content');
+      container.innerHTML = `
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <button onclick="navigateTo('goals')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to 2027 Goals
+          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="editGoal('${goal.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">Edit Goal</button>
+            <button onclick="deleteGoal('${goal.id}')" class="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">Delete</button>
+          </div>
+        </div>
+
+        <!-- Goal Header Card -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 mb-5 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${goal.category}</span>
+                <span class="text-slate-300">•</span>
+                <span class="text-xs font-semibold text-slate-500">${goal.timeline}</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold">${goal.title}</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">${goal.description || ''}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${['green', 'yellow', 'red'].map(st => {
+                const c = getRAGClasses(st);
+                const active = goal.status === st;
+                return `
+                  <button onclick="setGoalRAG('${goal.id}', '${st}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${active ? c.badge + ' ring-2 ring-offset-1 ring-indigo-400 dark:ring-offset-slate-900' : 'border-slate-200 dark:border-slate-700 text-slate-500'}">
+                    ${c.label}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="mt-4 p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/60">
+            <label class="block text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400 mb-1">Yellow Course-Correction Plan ("If I do X...")</label>
+            <input type="text" value="${(goal.yellowAction || '').replace(/"/g, '&quot;')}" onchange="updateYellowAction('${goal.id}', this.value)" placeholder="Define the exact action to move this goal to Green..." class="w-full bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <!-- Performance Chart + Calendar Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+          <!-- Chart.js Performance Card -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-extrabold">Performance Trend</h3>
+                <p class="text-[11px] text-slate-500">Logged check-in rate</p>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                ${['day', 'week', 'month'].map(mode => `
+                  <button onclick="chartAgg='${mode}'; renderGoalChart(appData.goals.find(x=>x.id==='${goal.id}')); document.querySelectorAll('.agg-btn').forEach(b=>b.className='agg-btn px-2.5 py-1 rounded-lg text-[11px] font-bold '+(b.dataset.mode==='${mode}'?'bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-white':'text-slate-500'));" data-mode="${mode}" class="agg-btn px-2.5 py-1 rounded-lg text-[11px] font-bold ${chartAgg === mode ? 'bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-white' : 'text-slate-500'}">
+                    ${mode.charAt(0).toUpperCase() + mode.slice(1)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="relative w-full h-64 flex-1">
+              <canvas id="goal-trend-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Interactive 2027 Click-to-Edit Calendar -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-extrabold">2027 Check-in Calendar</h3>
+                <p class="text-[11px] text-slate-500">Click any date to log or edit</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="changeCalMonth(-1)" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <span class="text-xs font-extrabold w-28 text-center">${monthNames[calMonth]} ${calYear}</span>
+                <button onclick="changeCalMonth(1)" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-slate-400 mb-2">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5">
+              ${calCells}
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Metrics & Milestones Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Input Metrics -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-extrabold">Input Metrics</h3>
+              <button onclick="addInputMetric('${goal.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-[11px] font-bold">+ Add Metric</button>
+            </div>
+            <div class="space-y-2">
+              ${(goal.inputs || []).map((m, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                  <div>
+                    <p class="text-xs font-bold">${m.name}</p>
+                    <p class="text-[11px] text-slate-500">Target: ${m.target} ${m.unit}</p>
+                  </div>
+                  <button onclick="deleteInputMetric('${goal.id}', ${idx})" class="p-1.5 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              `).join('') || `<p class="text-xs text-slate-400 italic">No input metrics defined yet.</p>`}
+            </div>
+          </div>
+
+          <!-- Milestones -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-extrabold">Milestones / Sub-targets</h3>
+              <button onclick="addMilestone('${goal.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-[11px] font-bold">+ Add Milestone</button>
+            </div>
+            <div class="space-y-2">
+              ${(goal.milestones || []).map((m, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                  <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                    <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleMilestone('${goal.id}', ${idx})" class="w-4 h-4 rounded accent-indigo-600" />
+                    <span class="text-xs font-semibold truncate ${m.done ? 'line-through text-slate-400' : ''}">${m.title}</span>
+                  </label>
+                  <button onclick="deleteMilestone('${goal.id}', ${idx})" class="p-1.5 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              `).join('') || `<p class="text-xs text-slate-400 italic">No milestones yet.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      renderGoalChart(goal);
+    }
+
+    function renderGoalChart(goal) {
+      const canvas = document.getElementById('goal-trend-chart');
+      if (!canvas) return;
+      if (activeChartInstance) {
+        activeChartInstance.destroy();
+        activeChartInstance = null;
+      }
+
+      const logs = appData.logs[goal.id] || {};
+      const sortedDates = Object.keys(logs).sort();
+      let labels = [];
+      let dataPoints = [];
+
+      if (chartAgg === 'day') {
+        labels = sortedDates.length ? sortedDates.map(d => d.slice(5)) : ['Jan 01', 'Jan 02', 'Jan 03'];
+        dataPoints = sortedDates.length
+          ? sortedDates.map(d => logs[d].status === 'hit' ? 100 : logs[d].status === 'partial' ? 50 : 0)
+          : [0, 0, 0];
+      } else if (chartAgg === 'week') {
+        labels = ['W1', 'W2', 'W3', 'W4'];
+        const vals = [0, 0, 0, 0];
+        const cnts = [0, 0, 0, 0];
+        sortedDates.forEach(d => {
+          const dayNum = parseInt(d.split('-')[2], 10);
+          const wk = Math.min(3, Math.floor((dayNum - 1) / 7));
+          vals[wk] += logs[d].status === 'hit' ? 100 : logs[d].status === 'partial' ? 50 : 0;
+          cnts[wk]++;
+        });
+        dataPoints = vals.map((v, i) => cnts[i] ? Math.round(v / cnts[i]) : 0);
+      } else {
+        labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+        const vals = [0, 0, 0, 0, 0, 0];
+        const cnts = [0, 0, 0, 0, 0, 0];
+        sortedDates.forEach(d => {
+          const m = parseInt(d.split('-')[1], 10) - 1;
+          if (m >= 0 && m < 6) {
+            vals[m] += logs[d].status === 'hit' ? 100 : logs[d].status === 'partial' ? 50 : 0;
+            cnts[m]++;
+          }
+        });
+        dataPoints = vals.map((v, i) => cnts[i] ? Math.round(v / cnts[i]) : 0);
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      activeChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Completion %',
+            data: dataPoints,
+            backgroundColor: isDark ? 'rgba(99, 102, 241, 0.75)' : 'rgba(15, 23, 42, 0.85)',
+            borderRadius: 8,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: { color: isDark ? '#94a3b8' : '#64748b', font: { size: 11 } },
+              grid: { color: isDark ? '#1e293b' : '#f1f5f9' }
+            },
+            x: {
+              ticks: { color: isDark ? '#94a3b8' : '#64748b', font: { size: 11 } },
+              grid: { display: false }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function changeCalMonth(dir) {
+      calMonth = (calMonth + dir + 12) % 12;
+      renderGoalDetail(appData.goals.find(g => g.id === currentView));
+      refreshIcons();
+    }
+
+    function setGoalRAG(goalId, status) {
+      const g = appData.goals.find(x => x.id === goalId);
+      if (!g) return;
+      g.status = status;
+      saveData();
+      renderGoalDetail(g);
+      refreshIcons();
+    }
+
+    function updateYellowAction(goalId, val) {
+      const g = appData.goals.find(x => x.id === goalId);
+      if (!g) return;
+      g.yellowAction = val.trim();
+      saveData();
+      showToast('Course-correction note saved');
+    }
+
+    function addInputMetric(goalId) {
+      const name = prompt('Metric name (e.g., Study sessions):');
+      if (!name || !name.trim()) return;
+      const target = Number(prompt('Daily/Weekly target number:', '30')) || 1;
+      const unit = prompt('Unit (e.g., mins, steps, count):', 'mins') || 'units';
+      const g = appData.goals.find(x => x.id === goalId);
+      if (!g.inputs) g.inputs = [];
+      g.inputs.push({ id: 'm_' + Date.now(), name: name.trim(), target, unit });
+      saveData();
+      renderGoalDetail(g);
+      refreshIcons();
+    }
+
+    function deleteInputMetric(goalId, idx) {
+      const g = appData.goals.find(x => x.id === goalId);
+      g.inputs.splice(idx, 1);
+      saveData();
+      renderGoalDetail(g);
+      refreshIcons();
+    }
+
+    function addMilestone(goalId) {
+      const title = prompt('Milestone title:');
+      if (!title || !title.trim()) return;
+      const g = appData.goals.find(x => x.id === goalId);
+      if (!g.milestones) g.milestones = [];
+      g.milestones.push({ id: 'ms_' + Date.now(), title: title.trim(), done: false });
+      saveData();
+      renderGoalDetail(g);
+      refreshIcons();
+    }
+
+    function toggleMilestone(goalId, idx) {
+      const g = appData.goals.find(x => x.id === goalId);
+      g.milestones[idx].done = !g.milestones[idx].done;
+      saveData();
+      renderGoalDetail(g);
+      refreshIcons();
+    }
+
+    function deleteMilestone(goalId, idx) {
+      const g = appData.goals.find(x => x.id === goalId);
+      g.milestones.splice(idx, 1);
+      saveData();
+      renderGoalDetail(g);
+      refreshIcons();
+    }
+
+    // Calendar Log Modal Handlers
+    function openDayLogModal(goalId, dateKey) {
+      editingDayKey = { goalId, dateKey };
+      document.getElementById('day-log-date-label').textContent = dateKey;
+      const existing = (appData.logs[goalId] || {})[dateKey];
+      document.getElementById('dl-status').value = existing ? existing.status : 'hit';
+      document.getElementById('dl-value').value = existing && existing.value !== undefined ? existing.value : '';
+      document.getElementById('dl-note').value = existing ? (existing.note || '') : '';
+      const m = document.getElementById('day-log-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function handleDayLogSubmit(e) {
+      e.preventDefault();
+      if (!editingDayKey) return;
+      const { goalId, dateKey } = editingDayKey;
+      if (!appData.logs[goalId]) appData.logs[goalId] = {};
+      appData.logs[goalId][dateKey] = {
+        status: document.getElementById('dl-status').value,
+        value: document.getElementById('dl-value').value,
+        note: document.getElementById('dl-note').value.trim()
+      };
+      saveData();
+      closeModal('day-log-modal');
+      renderGoalDetail(appData.goals.find(g => g.id === goalId));
+      refreshIcons();
+      showToast('Daily log saved');
+    }
+
+    function deleteDayLog() {
+      if (!editingDayKey) return;
+      const { goalId, dateKey } = editingDayKey;
+      if (appData.logs[goalId]) delete appData.logs[goalId][dateKey];
+      saveData();
+      closeModal('day-log-modal');
+      renderGoalDetail(appData.goals.find(g => g.id === goalId));
+      refreshIcons();
+      showToast('Entry cleared');
+    }
+
+    // ==================== 4. TASK LIST VIEW ====================
+    function renderTasksView() {
+      const filtered = appData.tasks.filter(t => {
+        if (t.horizon !== taskTab) return false;
+        if (taskStatusFilter === 'pending') return !t.done;
+        if (taskStatusFilter === 'done') return t.done;
+        return true;
+      });
+
+      const container = document.getElementById('app-content');
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Daily Execution</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Task List</h2>
+          </div>
+          <button onclick="openTaskModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-sm font-semibold hover:opacity-90 shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Task
+          </button>
+        </div>
+
+        <!-- Tabs + Filters -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="inline-flex bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1">
+            <button onclick="taskTab='short'; renderTasksView(); refreshIcons();" class="px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${taskTab === 'short' ? 'bg-slate-900 text-white dark:bg-indigo-600' : 'text-slate-500'}">
+              Short-Term / Errands
+            </button>
+            <button onclick="taskTab='long'; renderTasksView(); refreshIcons();" class="px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${taskTab === 'long' ? 'bg-slate-900 text-white dark:bg-indigo-600' : 'text-slate-500'}">
+              Long-Term Projects
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${['all', 'pending', 'done'].map(st => `
+              <button onclick="taskStatusFilter='${st}'; renderTasksView(); refreshIcons();" class="px-3 py-1 rounded-full text-xs font-semibold border ${taskStatusFilter === st ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'}">
+                ${st === 'all' ? 'All' : st.charAt(0).toUpperCase() + st.slice(1)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${filtered.map(t => `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs">
+              <div class="flex items-start gap-3 flex-1 min-w-0">
+                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')" class="mt-0.5 w-4 h-4 rounded accent-indigo-600 shrink-0" />
+                <div class="min-w-0">
+                  <p class="text-sm font-bold ${t.done ? 'line-through text-slate-400' : ''}">${t.title}</p>
+                  <p class="text-xs text-slate-500 mt-0.5">${t.due ? `Due: ${t.due}` : 'No due date'}${t.notes ? ` • ${t.notes}` : ''}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${t.priority === 'high' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' : t.priority === 'medium' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${t.priority}</span>
+                <button onclick="editTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          `).join('') || `<div class="text-center py-12 bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl text-sm text-slate-400">No tasks in this view.</div>`}
+        </div>
+      `;
+    }
+
+    function toggleTaskDone(id) {
+      const t = appData.tasks.find(x => x.id === id);
+      if (t) t.done = !t.done;
+      saveData();
+      if (currentView === 'tasks') renderTasksView();
+      else if (currentView === 'home') renderHome();
+      refreshIcons();
+    }
+
+    function deleteTask(id) {
+      appData.tasks = appData.tasks.filter(x => x.id !== id);
+      saveData();
+      renderTasksView();
+      refreshIcons();
+      showToast('Task deleted');
+    }
+
+    // ==================== 5. BIRTHDAYS & REMINDERS VIEW ====================
+    function renderRemindersView() {
+      const sorted = [...appData.reminders]
+        .map(r => ({ ...r, days: daysUntil(r.date) }))
+        .filter(r => reminderFilter === 'all' || r.category === reminderFilter)
+        .sort((a, b) => a.days - b.days);
+
+      const container = document.getElementById('app-content');
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400">Important Dates</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Birthdays & Reminders</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="syncGmailBtn"
+              onclick="syncFromGmail()"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shadow-xs disabled:opacity-60"
+            >
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Sync Gmail</span>
+            </button>
+            <button onclick="openReminderModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-sm font-semibold hover:opacity-90 shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Reminder
+            </button>
+          </div>
+        </div>
+
+        <!-- Gmail Sync Status Bar -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 mb-5 shadow-xs flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+          </div>
+          <span id="gmailSyncStatus" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Connected to your Google Apps Script. Click Sync Gmail to pull new birthdays & reminders.
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-5">
+          ${['all', 'Birthday', 'Anniversary', 'Bill/Renewal', 'Personal Reminder', 'Reminder'].map(cat => `
+            <button onclick="reminderFilter='${cat}'; renderRemindersView(); refreshIcons();" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${reminderFilter === cat ? 'bg-slate-900 text-white border-slate-900 dark:bg-indigo-600 dark:border-indigo-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'}">
+              ${cat === 'all' ? 'All Dates' : cat}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${sorted.map(r => `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xs">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${r.category}</span>
+                    ${r.source ? `
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${r.source.toLowerCase().includes('calendar') || r.source.toLowerCase().includes('contact') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60' : 'bg-indigo-50 text-indigo-700 border border-indigo-200/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-900/60'}">
+                        <i data-lucide="${r.source.toLowerCase().includes('calendar') || r.source.toLowerCase().includes('contact') ? 'calendar' : 'mail'}" class="w-3 h-3"></i>
+                        ${r.source.toLowerCase().includes('calendar') || r.source.toLowerCase().includes('contact') ? 'Calendar' : 'Gmail'}
+                      </span>
+                    ` : ''}
+                  </div>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${r.days < 0 ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400' : r.days <= 7 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'}">
+                    ${r.days < 0 ? `${Math.abs(r.days)}d ago` : r.days === 0 ? 'Today!' : `${r.days}d left`}
+                  </span>
+                </div>
+                <h4 class="text-base font-extrabold">${r.title}</h4>
+                <p class="text-xs text-slate-500 mt-1">${r.date}${r.notes ? ` • ${r.notes}` : ''}</p>
+              </div>
+              <div class="flex justify-end gap-1 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="editReminder('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button onclick="deleteReminder('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          `).join('') || `<p class="col-span-full text-center py-12 text-sm text-slate-400">No reminders found.</p>`}
+        </div>
+      `;
+    }
+
+    async function syncFromGmail() {
+      const statusEl = document.getElementById('gmailSyncStatus');
+      const btn = document.getElementById('syncGmailBtn');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Syncing...</span>`;
+        refreshIcons();
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Syncing Calendar & Gmail...';
+        statusEl.className = 'text-xs font-medium text-indigo-600 dark:text-indigo-400';
+      }
+
+      try {
+        const data = await new Promise((resolve, reject) => {
+          const cbName = '__gsCallback_' + Date.now();
+          const script = document.createElement('script');
+
+          const cleanup = () => {
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('Sync timed out'));
+          }, 15000);
+
+          window[cbName] = (res) => {
+            clearTimeout(timer);
+            cleanup();
+            resolve(res);
+          };
+
+          script.onerror = () => {
+            clearTimeout(timer);
+            cleanup();
+            reject(new Error('Failed to load Apps Script response'));
+          };
+
+          script.src = `${APPS_SCRIPT_URL}?callback=${cbName}&t=${Date.now()}`;
+          document.body.appendChild(script);
+        });
+
+        const incoming = Array.isArray(data.items) ? data.items : [];
+        const existingIds = new Set(appData.reminders.map(item => item.id));
+        let added = 0;
+
+        incoming.forEach(item => {
+          if (!item || !item.id || existingIds.has(item.id)) return;
+          appData.reminders.push({
+            id: item.id,
+            title: item.title || '(Untitled Reminder)',
+            date: item.date || getTodayISO(),
+            category: item.category || 'Reminder',
+            source: item.source || 'Gmail',
+            notes: item.notes ? `From ${item.source || 'Gmail'}: ${item.notes}` : `Synced from ${item.source || 'Gmail'}`
+          });
+          existingIds.add(item.id);
+          added++;
+        });
+
+        saveData();
+        if (currentView === 'reminders') {
+          renderRemindersView();
+        } else if (currentView === 'home') {
+          renderHome();
+        }
+        refreshIcons();
+
+        const updatedStatusEl = document.getElementById('gmailSyncStatus');
+        if (updatedStatusEl) {
+          updatedStatusEl.textContent = `Done! Added ${added} new item${added === 1 ? '' : 's'}.`;
+          updatedStatusEl.className = 'text-xs font-semibold text-emerald-600 dark:text-emerald-400';
+        }
+        showToast(added > 0 ? `Synced ${added} new item${added === 1 ? '' : 's'}` : 'Already up to date');
+      } catch (err) {
+        console.error('Gmail sync failed:', err);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Sync Gmail</span>`;
+          refreshIcons();
+        }
+        if (statusEl) {
+          statusEl.textContent = 'Sync failed. Make sure Apps Script was redeployed as a New version.';
+          statusEl.className = 'text-xs font-semibold text-rose-600 dark:text-rose-400';
+        }
+      }
+    }
+
+    function deleteReminder(id) {
+      appData.reminders = appData.reminders.filter(x => x.id !== id);
+      saveData();
+      renderRemindersView();
+      refreshIcons();
+      showToast('Reminder deleted');
+    }
+
+    // ==================== MODAL OPEN / SUBMIT HANDLERS ====================
+    function openGoalModal(preselectedTheme = null) {
+      document.getElementById('goal-modal-title').textContent = 'Add New 2027 Goal';
+      document.getElementById('goal-form').reset();
+      document.getElementById('gf-id').value = '';
+      if (preselectedTheme) document.getElementById('gf-category').value = preselectedTheme;
+      const m = document.getElementById('goal-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function editGoal(id) {
+      const g = appData.goals.find(x => x.id === id);
+      if (!g) return;
+      document.getElementById('goal-modal-title').textContent = 'Edit Goal';
+      document.getElementById('gf-id').value = g.id;
+      document.getElementById('gf-title').value = g.title;
+      document.getElementById('gf-category').value = g.category;
+      document.getElementById('gf-timeline').value = g.timeline;
+      document.getElementById('gf-status').value = g.status;
+      document.getElementById('gf-type').value = g.type;
+      document.getElementById('gf-desc').value = g.description || '';
+      document.getElementById('gf-yellow').value = g.yellowAction || '';
+      const m = document.getElementById('goal-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function handleGoalSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('gf-id').value;
+      const payload = {
+        title: document.getElementById('gf-title').value.trim(),
+        category: document.getElementById('gf-category').value,
+        timeline: document.getElementById('gf-timeline').value.trim() || 'Dec 2027',
+        status: document.getElementById('gf-status').value,
+        type: document.getElementById('gf-type').value,
+        description: document.getElementById('gf-desc').value.trim(),
+        yellowAction: document.getElementById('gf-yellow').value.trim()
+      };
+      if (id) {
+        const g = appData.goals.find(x => x.id === id);
+        if (g) Object.assign(g, payload);
+        showToast('Goal updated');
+      } else {
+        appData.goals.push({ id: 'g_' + Date.now(), ...payload, inputs: [], milestones: [] });
+        showToast('New goal added');
+      }
+      saveData();
+      closeModal('goal-modal');
+      navigateTo(id || 'goals');
+    }
+
+    function deleteGoal(id) {
+      appData.goals = appData.goals.filter(x => x.id !== id);
+      delete appData.logs[id];
+      saveData();
+      navigateTo('goals');
+      showToast('Goal deleted');
+    }
+
+    function openTaskModal() {
+      document.getElementById('task-modal-title').textContent = 'Add New Task';
+      document.getElementById('task-form').reset();
+      document.getElementById('tf-id').value = '';
+      document.getElementById('tf-horizon').value = taskTab;
+      document.getElementById('tf-due').value = getTodayISO();
+      const m = document.getElementById('task-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function editTask(id) {
+      const t = appData.tasks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('task-modal-title').textContent = 'Edit Task';
+      document.getElementById('tf-id').value = t.id;
+      document.getElementById('tf-title').value = t.title;
+      document.getElementById('tf-horizon').value = t.horizon;
+      document.getElementById('tf-priority').value = t.priority;
+      document.getElementById('tf-due').value = t.due || '';
+      document.getElementById('tf-notes').value = t.notes || '';
+      const m = document.getElementById('task-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function handleTaskSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('tf-id').value;
+      const payload = {
+        title: document.getElementById('tf-title').value.trim(),
+        horizon: document.getElementById('tf-horizon').value,
+        priority: document.getElementById('tf-priority').value,
+        due: document.getElementById('tf-due').value,
+        notes: document.getElementById('tf-notes').value.trim()
+      };
+      if (id) {
+        const t = appData.tasks.find(x => x.id === id);
+        if (t) Object.assign(t, payload);
+        showToast('Task updated');
+      } else {
+        appData.tasks.unshift({ id: 't_' + Date.now(), ...payload, done: false });
+        showToast('Task added');
+      }
+      saveData();
+      closeModal('task-modal');
+      navigateTo('tasks');
+    }
+
+    function openReminderModal() {
+      document.getElementById('reminder-modal-title').textContent = 'Add Birthday / Reminder';
+      document.getElementById('reminder-form').reset();
+      document.getElementById('rf-id').value = '';
+      document.getElementById('rf-date').value = addDaysISO(7);
+      const m = document.getElementById('reminder-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function editReminder(id) {
+      const r = appData.reminders.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('reminder-modal-title').textContent = 'Edit Reminder';
+      document.getElementById('rf-id').value = r.id;
+      document.getElementById('rf-title').value = r.title;
+      document.getElementById('rf-category').value = r.category;
+      document.getElementById('rf-date').value = r.date;
+      document.getElementById('rf-notes').value = r.notes || '';
+      const m = document.getElementById('reminder-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function handleReminderSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('rf-id').value;
+      const payload = {
+        title: document.getElementById('rf-title').value.trim(),
+        category: document.getElementById('rf-category').value,
+        date: document.getElementById('rf-date').value,
+        notes: document.getElementById('rf-notes').value.trim()
+      };
+      if (id) {
+        const r = appData.reminders.find(x => x.id === id);
+        if (r) Object.assign(r, payload);
+        showToast('Reminder updated');
+      } else {
+        appData.reminders.push({ id: 'r_' + Date.now(), ...payload });
+        showToast('Reminder added');
+      }
+      saveData();
+      closeModal('reminder-modal');
+      navigateTo('reminders');
+    }
+
+    function openResetConfirm() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function confirmResetData() {
+      appData = createInitialData();
+      saveData();
+      closeModal('reset-modal');
+      navigateTo('home');
+      showToast('Demo data restored');
+    }
+
+    // ==================== INITIALIZATION ====================
+    (function init() {
+      if (localStorage.getItem('nikhil_os_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      navigateTo('home');
+
+      // Register Service Worker for PWA installability (fails silently when opened locally)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          try {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          } catch (e) {
+            // Silently ignore if Service Worker registration is unavailable
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
