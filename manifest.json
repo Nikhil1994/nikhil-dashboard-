@@ -1,0 +1,15 @@
+{
+  "name": "Nikhil Dashboard",
+  "short_name": "Dashboard",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1828/1828673.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
